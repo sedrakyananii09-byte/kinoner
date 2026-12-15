@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MovieVerse | Ֆիլմերի աշխարհ</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d15;color:white;font-family:Arial,sans-serif}
+header{padding:22px 6%;background:#191923;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{font-size:28px;color:#ff365d;font-weight:bold}
+nav a{color:white;text-decoration:none;margin:0 10px}
+.hero{text-align:center;padding:55px 15px;background:linear-gradient(135deg,#34122e,#111827)}
+.hero h1{font-size:42px;margin:0 0 15px}
+.hero p{color:#ddd}
+input,select{padding:13px;border-radius:8px;border:0;margin:6px;font-size:15px}
+input{width:280px;max-width:90%}
+button{background:#ff365d;color:white;border:0;border-radius:7px;padding:11px 15px;cursor:pointer}
+button:hover{background:#d91e45}
+.section{padding:30px 6%}
+.movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:22px}
+.card{background:#1c1c29;border-radius:12px;overflow:hidden;transition:.2s}
+.card:hover{transform:translateY(-5px)}
+.card img{width:100%;height:275px;object-fit:cover;background:#292938}
+.info{padding:14px}
+.info h3{margin:0 0 10px}
+.genre{color:#ff8299;font-size:13px}
+.rating{color:#ffd166}
+.info button{width:100%;margin-top:8px}
+#message{text-align:center;color:#bbb}
+footer{text-align:center;background:#191923;padding:24px;color:#aaa}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;align-items:center;justify-content:center;padding:20px}
+.modal-content{background:#222230;padding:25px;border-radius:14px;max-width:500px;width:100%}
+.modal-content h2{color:#ff5475}
+.close{float:right;font-size:22px;background:#444}
+@media(max-width:600px){.hero h1{font-size:30px}nav{line-height:2}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎬 MovieVerse</div>
+  <nav>
+    <a href="#home">Գլխավոր</a>
+    <a href="#movies">Ֆիլմեր</a>
+    <a href="#about">Մեր մասին</a>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <h1>Բացահայտիր քո հաջորդ ֆիլմը</h1>
+  <p>30 հայտնի ֆիլմ՝ մեկ կայքում։ Ընտրիր, որոնիր և բացահայտիր։</p>
+  <input id="search" placeholder="🔍 Ֆիլմի անունը..." oninput="render()">
+  <select id="genre" onchange="render()">
+    <option value="all">Բոլոր ժանրերը</option>
+    <option>Գիտաֆանտաստիկա</option>
+    <option>Արկածային</option>
+    <option>Անիմացիա</option>
+    <option>Դրամա</option>
+    <option>Ֆանտաստիկա</option>
+    <option>Մարտաֆիլմ</option>
+  </select>
+</section>
+
+<section class="section" id="movies">
+  <h2>🍿 Ֆիլմերի հավաքածու</h2>
+  <p id="message"></p>
+  <div class="movies" id="movieList"></div>
+</section>
+
+<section class="section" id="about">
+  <h2>MovieVerse-ի մասին</h2>
+  <p>Բացահայտիր կինոյի աշխարհը, ուսումնասիրիր տարբեր ժանրեր և գտիր քեզ հետաքրքրող ֆիլմերը։</p>
+</section>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-content">
+    <button class="close" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle"></h2>
+    <p id="modalGenre"></p>
+    <p class="rating" id="modalRating"></p>
+    <p id="modalDesc"></p>
+    <p id="modalYear"></p>
+    <button onclick="closeModal()">Փակել</button>
+  </div>
+</div>
+
+<footer>© 2026 MovieVerse | Կինոյի աշխարհը քո ձեռքերում է 🎥</footer>
+
+<script>
+const movies = [
+["Inception","Գիտաֆանտաստիկա",8.8,2010,"Երազների միջոցով մարդկանց մտքերի մեջ ներթափանցելու բարդ առաքելություն։","oYuLEt3zVCKq57qu2F8dT7NIa6f"],
+["Interstellar","Գիտաֆանտաստիկա",8.7,2014,"Տիեզերական ճանապարհորդություն՝ մարդկության ապագան փրկելու համար։","gEU2QniE6E77NI6lCU6MxlNBvIx"],
+["The Dark Knight","Մարտաֆիլմ",9.0,2008,"Բեթմենը պայքարում է Գոթեմի ամենավտանգավոր թշնամու դեմ։","qJ2tW6WMUDux911r6m7haRef0WH"],
+["Avatar","Գիտաֆանտաստիկա",7.9,2009,"Մի մարդ բացահայտում է Պանդորա մոլորակի աշխարհը։","kyeqWdyUXW608qlYkRqosgbbJyK"],
+["Titanic","Դրամա",7.9,1997,"Անմոռանալի սիրո պատմություն՝ պատմական նավի ողբերգության ֆոնին։","9xjZS2rlVxm8SFx8kPC3aIGCOYQ"],
+["The Avengers","Մարտաֆիլմ",8.0,2012,"Գերհերոսները միավորվում են՝ Երկիրը պաշտպանելու համար։","RYMX2wcKCBAr24UyPD7xwmjaTn"],
+["Harry Potter","Ֆանտաստիկա",7.6,2001,"Մի պատանի կախարդ բացահայտում է իր ճակատագիրը։","1stUIsjawROZxjiCMtqqXqgfZWC"],
+["The Lion King","Անիմացիա",8.5,1994,"Սիմբայի ճանապարհը դեպի քաջություն և թագավորություն։","sKCr78MXSLixwmZ8DyJLrpMsd15"],
+["Spider-Man","Մարտաֆիլմ",7.4,2002,"Փիթեր Փարքերը սովորում է ապրել գերհերոսի կյանքով։","gh4cZbhZxyTbgxQPxD0dOudNPTn"],
+["Jurassic Park","Արկածային",8.2,1993,"Դինոզավրերով լի այգին վերածվում է վտանգավոր վայրի։","b1xCNnyrPebIc7EWNZIaSZzPBm"],
+["The Matrix","Գիտաֆանտաստիկա",8.2,1999,"Հաքերը բացահայտում է իրականության թաքնված գաղտնիքը։","f89U3ADr1oiB1s9GkdPOEpXUk5H"],
+["Gladiator","Մարտաֆիլմ",8.2,2000,"Հռոմեացի զորավարը պայքարում է արդարության համար։","ty8TGRuvJLPUmAR1H1nRIsgwvim"],
+["Frozen","Անիմացիա",7.4,2013,"Երկու քույրերի պատմություն՝ կախարդանքի և սիրո մասին։","kgwjIb2JDHRhNk13lmSxiClFjVk"],
+["Toy Story","Անիմացիա",8.3,1995,"Խաղալիքները կենդանանում են, երբ մարդիկ չեն տեսնում։","uXDfjJbdP4ijW5hWSBrPrlKpxab"],
+["Finding Nemo","Անիմացիա",8.2,2003,"Մի հայր օվկիանոսով փնտրում է իր որդուն։","eHuGQ10FUzK1mdOY69wF5pGgEf5"],
+["The Lord of the Rings","Ֆանտաստիկա",8.9,2001,"Մի խումբ հերոսներ վտանգավոր ճանապարհորդություն են սկսում։","6oom5QYQ2yQTMJIbnvbkBL9cHo6"],
+["Pirates of the Caribbean","Արկածային",8.1,2003,"Կապիտան Ջեք Ճնճղուկի ծովային արկածները։","z8onk7LV9Mmw6zKz4hT6pzzvmvl"],
+["Iron Man","Մարտաֆիլմ",7.9,2008,"Հանճարեղ ինժեները ստեղծում է բարձր տեխնոլոգիական զրահ։","78lPtwv72eTNqFW9COBYI0dWDJa"],
+["Doctor Strange","Ֆանտաստիկա",7.5,2016,"Վիրաբույժը բացահայտում է մոգության աշխարհը։","uGBVj3bEbCoZbDjjl9wTxcygko1"],
+["Black Panther","Մարտաֆիլմ",7.3,2018,"Վականդայի թագավորը պաշտպանում է իր երկիրը։","uxzzxijgPIY7slzFvMotPv8wjKA"],
+["Coco","Անիմացիա",8.4,2017,"Տղան երաժշտության միջոցով բացահայտում է իր ընտանիքի պատմությունը։","gGEsBPAijhVUFoiNpgZXqRVWJt2"],
+["Up","Անիմացիա",8.0,2009,"Տարեց տղամարդը և մի տղա սկսում են անհավանական արկած։","vpbaStTMt8qqXaEgnOR2EE4DNJk"],
+["WALL-E","Անիմացիա",8.1,2008,"Փոքրիկ ռոբոտը փոխում է մարդկության ապագան։","hbhFnRzzg6ZDmm8YAmxBnQpQIPh"],
+["Joker","Դրամա",8.2,2019,"Մի մարդու կյանքը աստիճանաբար փոխվում է մութ ճանապարհով։","udDclJoHjfjb8Ekgsd4FDteOkCU"],
+["Forrest Gump","Դրամա",8.5,1994,"Մի մարդու արտասովոր կյանքը՝ պատմական իրադարձությունների միջով։","arw2vcBveWOVZr6pxd9XTd1TdQa"],
+["The Batman","Մարտաֆիլմ",7.7,2022,"Բեթմենը հետաքննում է Գոթեմում տեղի ունեցող հանցագործությունները։","74xTEgt7R36Fpooo50r9T25onhq"],
+["Dune","Գիտաֆանտաստիկա",8.0,2021,"Մի երիտասարդ պայքարում է անապատային մոլորակի ապագայի համար։","d5NXSklXo0qyIYkgV94XAgMIckC"],
+["Shrek","Անիմացիա",7.9,2001,"Օգրը և նրա ընկերները սկսում են զվարճալի հեքիաթային արկած։","iB64vpL3dIObOtMZgX3RqdVdQDc"],
+["Home Alone","Կատակերգություն",7.7,1990,"Տղան մենակ է մնում տանը և պաշտպանվում գողերից։","onTSipZ8R3bliBdKfPtsDuHTdlL"],
+["The Maze Runner","Գիտաֆանտաստիկա",6.8,2014,"Մի խումբ երիտասարդներ փորձում են դուրս գալ խորհրդավոր լաբիրինթոսից։","ode14q7WtDugFDp78fo9lCsmay9"]
+];
+
+function render(){
+    const query=document.getElementById("search").value.toLowerCase().trim();
+    const genre=document.getElementById("genre").value;
+    const list=document.getElementById("movieList");
+    list.innerHTML="";
+
+    const filtered=movies.filter(m=>
+        (m[0].toLowerCase().includes(query)) &&
+        (genre==="all" || m[1]===genre)
+    );
+
+    document.getElementById("message").textContent=
+        filtered.length ? `Գտնվել է ${filtered.length} ֆիլմ` : "Ֆիլմ չի գտնվել։ Փորձիր այլ որոնում։";
+
+    filtered.forEach(m=>{
+        const card=document.createElement("article");
+        card.className="card";
+
+        const img=document.createElement("img");
+        img.src=`https://image.tmdb.org/t/p/w500/${m[5]}.jpg`;
+        img.alt=m[0]+" ֆիլմի պաստառ";
+        img.loading="lazy";
+        img.onerror=()=>{img.src="https://placehold.co/400x600/191923/ffffff?text=Movie";};
+
+        const info=document.createElement("div");
+        info.className="info";
+
+        const title=document.createElement("h3");
+        title.textContent=m[0];
+
+        const g=document.createElement("p");
+        g.className="genre";
+        g.textContent=m[1];
+
+        const rating=document.createElement("p");
+        rating.className="rating";
+        rating.textContent="⭐ "+m[2]+"/10 · "+m[3];
+
+        const btn=document.createElement("button");
+        btn.textContent="Իմանալ ավելին";
+        btn.onclick=()=>showDetails(m);
+
+        info.append(title,g,rating,btn);
+        card.append(img,info);
+        list.appendChild(card);
+    });
+}
+
+function showDetails(m){
+    document.getElementById("modalTitle").textContent=m[0];
+    document.getElementById("modalGenre").textContent="Ժանր՝ "+m[1];
+    document.getElementById("modalRating").textContent="⭐ "+m[2]+"/10";
+    document.getElementById("modalDesc").textContent=m[4];
+    document.getElementById("modalYear").textContent="Տարի՝ "+m[3];
+    document.getElementById("modal").style.display="flex";
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display="none";
+}
+
+render();
+</script>
+</body>
+</html>
